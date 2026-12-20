@@ -255,13 +255,17 @@ class Ffmpeg:
             fertig = bool(ausgaben)
             yield Meldung(art="fertig", auftrag=kennung, ausgaben=ausgaben, protokoll=protokoll, rechenzeit_s=rechenzeit).zeile()
         finally:
-            if proc is not None and proc.returncode is None:
+            # erst alles ohne await: bricht der Server den Strom über anyio ab, wirft dort jedes await sofort wieder,
+            # und was danach stünde, liefe nie (der Ordner blieb bis zum Verfall liegen)
+            laeuft = proc is not None and proc.returncode is None
+            if laeuft:
                 with contextlib.suppress(ProcessLookupError):
                     proc.kill()
-                await asyncio.shield(proc.wait())
                 log.info("ffmpeg: Auftrag %s abgebrochen", kennung)
             if not fertig:
                 shutil.rmtree(ordner, ignore_errors=True)
+            if laeuft:
+                await asyncio.shield(proc.wait())
 
     def ergebnis(self, kennung: str, datei: str) -> Path | None:
         if not (KENNUNG.match(kennung) and DATEI.match(datei)):

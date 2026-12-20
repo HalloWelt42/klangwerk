@@ -131,3 +131,32 @@ def test_ungenannte_namen_und_fremde_schemata_abgelehnt():
 def test_ergebnis_nur_mit_gueltigen_namen(client):
     assert client.get("/ffmpeg/ergebnis/..%2F..%2Fetc/passwd").status_code == 404
     assert client.get("/ffmpeg/ergebnis/" + "a" * 32 + "/..").status_code == 404
+
+
+def test_abbruch_wie_der_server_ihn_schickt_beendet_ffmpeg_und_raeumt_auf(tmp_path: Path):
+    """Starlette bricht den Antwortstrom über anyio ab; dort wirft jedes weitere await sofort wieder. Trotzdem muss ffmpeg
+    enden und der Arbeitsordner weg sein (MR-19: er blieb bis zum Verfall liegen)."""
+    import anyio
+
+    werk = ffmpeg.Ffmpeg(tmp_path / "ablage", frist_s=3600)
+    auftrag = ffmpeg.Auftrag(eingaben={}, ausgaben={"ziel": "mp4"}, dauer_s=600,
+                             argumente=["-f", "lavfi", "-i", "testsrc2=duration=600:size=640x360", "-c:v", "libx264", "{ziel}"])
+
+    async def ablauf() -> None:
+        async def lesen() -> None:
+            async for _ in werk.ausfuehren(auftrag):
+                pass
+
+        async with anyio.create_task_group() as gruppe:
+            gruppe.start_soon(lesen)
+            for _ in range(200):     # bis ffmpeg seinen Ordner angelegt hat und läuft
+                await anyio.sleep(0.02)
+                if any(werk.ablage.iterdir()):
+                    break
+            await anyio.sleep(0.5)
+            gruppe.cancel_scope.cancel()
+
+    anyio.run(ablauf)
+    assert list(werk.ablage.iterdir()) == []
+    laeuft = subprocess.run(["pgrep", "-f", "testsrc2=duration=600:size=640x360"], capture_output=True, text=True).stdout
+    assert laeuft.strip() == ""
