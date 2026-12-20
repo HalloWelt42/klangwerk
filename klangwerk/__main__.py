@@ -24,7 +24,7 @@ DIENSTE = {
 def main() -> None:
     p = argparse.ArgumentParser(prog="klangwerk", description="Klangwerk: Sprachdienste, je Prozess ein Modell")
     p.add_argument("dienst", choices=sorted(DIENSTE), help="; ".join(f"{k}: {v}" for k, v in DIENSTE.items()))
-    p.add_argument("--port", type=int, help="Vorgabe je Dienst (8781 bis 8790)")
+    p.add_argument("--port", type=int, help="Vorgabe je Dienst (8781 bis 8789, ffmpeg 8798)")
     p.add_argument("--pruefen", action="store_true",
                    help="nur prüfen, ob die Modelle des Dienstes im Zwischenspeicher liegen, ohne zu laden und ohne Netz; "
                         "endet mit 0 (vorhanden) oder 1 (fehlt), die letzte Zeile nennt den Grund")

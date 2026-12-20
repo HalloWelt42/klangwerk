@@ -42,7 +42,7 @@ from .unterbau import Einstellungen, Rechner, anwendung
 
 log = logging.getLogger("klangwerk.ffmpeg")
 
-PORT = 8790
+PORT = 8798   # nicht 8790: dort lauscht der Lesedienst des Trägers von Fundus
 NAME = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 ENDUNG = re.compile(r"^[a-z0-9]{1,8}$")
 KENNUNG = re.compile(r"^[0-9a-f]{32}$")

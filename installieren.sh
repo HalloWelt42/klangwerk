@@ -61,8 +61,8 @@ name = "ffmpeg"
 beschreibung = "Jede ffmpeg-Arbeit der Apps auf dem Mac: umwandeln, schneiden, Standbilder, Ton herauslösen, messen; die Argumente der App gehen unverändert durch"
 ordner = "$HIER"
 befehl = [".venv/bin/python", "-m", "klangwerk", "ffmpeg", "--port", "\$MASCHINENRAUM_PORT"]
-port = 8790
-pruefadresse = "http://127.0.0.1:8790/gesundheit"
+port = 8798
+pruefadresse = "http://127.0.0.1:8798/gesundheit"
 faehigkeiten = ["medien"]
 # der Dienst selbst ist klein, jeder Lauf ein eigener ffmpeg-Prozess (H.264 in 1080p: einige hundert MB)
 speicher_gb = 2

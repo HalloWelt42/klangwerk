@@ -30,7 +30,7 @@ Webapps (Stellwerk)  ->  Leitstelle  ->  Maschinenraum  ->  Klangwerk sprechen, 
 | `sprecher` | 8784 | sprecher_erkennen | ECAPA-TDNN (SpeechBrain) | Prozessor |
 | `trennen` | 8785 | sprecher_trennen | pyannote speaker-diarization 3.1 | Grafik (torch) |
 | `ton` | 8786 | ton | ohne Modell: ffmpeg und numpy (Rechnung und Routen aus `appkern.ton`) | Prozessor |
-| `ffmpeg` | 8790 | medien | ohne Modell: ffmpeg mit den Argumenten der App, unverändert durchgereicht | Prozessor und Videoeinheit |
+| `ffmpeg` | 8798 | medien | ohne Modell: ffmpeg mit den Argumenten der App, unverändert durchgereicht | Prozessor und Videoeinheit |
 | `musik` | 8792 | musik | MiniMax-Music3 in MLX (mxfp8 von mlx-community; bf16 als Dienst `musik-bf16` auf 8793 mit `KLANGWERK_MODELL`): Lied aus Beschreibung und Liedtext, bis etwa 6 Minuten Stereo, eigene Umgebung `.venv-moss`; Prüfdienst (MUS-1), Dienstdatei vorerst von Hand | Grafik (MLX) |
 
 Ein anderes Modell für denselben Zweck (etwa VoiceDesign statt CustomVoice) ist ein weiterer Dienst mit
