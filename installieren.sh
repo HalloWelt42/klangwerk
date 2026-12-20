@@ -50,6 +50,31 @@ EOF
   echo "eingetragen: $datei"
 }
 
+# Der ffmpeg-Dienst (MR-19) läuft dauerhaft und hat kein Modell: ohne Modellprüfung und ohne HF_HUB_OFFLINE, die Leitstelle
+# hält ihn nicht an. Je Mac 4 Läufe zugleich, eine App höchstens 2 davon (Nutzer 20.12.2026); braucht Maschinenraum ab 0.30.
+ffmpeg_dienstdatei() {
+  datei="$DIENSTE/klangwerk-ffmpeg.toml"
+  if [ -f "$datei" ]; then echo "bleibt: $datei"; return; fi
+  cat > "$datei" <<EOF
+# Klangwerk: ffmpeg für die Apps (MR-19). Ohne Modell; die App nennt ihre Argumente, der Dienst reicht sie durch.
+name = "ffmpeg"
+beschreibung = "Jede ffmpeg-Arbeit der Apps auf dem Mac: umwandeln, schneiden, Standbilder, Ton herauslösen, messen; die Argumente der App gehen unverändert durch"
+ordner = "$HIER"
+befehl = [".venv/bin/python", "-m", "klangwerk", "ffmpeg", "--port", "\$MASCHINENRAUM_PORT"]
+port = 8790
+pruefadresse = "http://127.0.0.1:8790/gesundheit"
+faehigkeiten = ["medien"]
+# der Dienst selbst ist klein, jeder Lauf ein eigener ffmpeg-Prozess (H.264 in 1080p: einige hundert MB)
+speicher_gb = 2
+startzeit_s = 30
+anhaltezeit_s = 30
+plaetze = 4
+plaetze_je_anwendung = 2
+leitstelle_anhalten = false
+EOF
+  echo "eingetragen: $datei"
+}
+
 if [ -d "$DIENSTE" ]; then
   dienstdatei sprechen "Qwen3-TTS 1.7B CustomVoice" "Sprachsynthese mit Qwen3-TTS CustomVoice (9 Stimmen)" 8781 stimme 3
   dienstdatei klonen "Qwen3-TTS 1.7B Base" "Stimme aus einer Referenz klonen, Qwen3-TTS Base" 8782 stimme_klonen 6
@@ -72,6 +97,7 @@ KLANGWERK_ABSCHNITT_HOECHSTENS_S = "240"' .venv-moss
   # Sprechertrennung braucht KLANGWERK_HF_TOKEN unter [umgebung] ihrer Dienstdatei
   dienstdatei trennen "pyannote speaker-diarization 3.1" "Wer spricht wann: trennt die Sprecher einer Aufnahme nach Zeit (pyannote)" 8785 sprecher_trennen 2
   dienstdatei ton "Tonbearbeitung" "Tonarbeit der Apps ohne Modell: wandeln, messen, blenden, legen (ffmpeg)" 8786 ton 1 30 4
+  ffmpeg_dienstdatei
 else
   echo "Kein Maschinenraum unter $DIENSTE; Dienste von Hand starten: $HIER/.venv/bin/klangwerk <dienst>"
 fi

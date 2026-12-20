@@ -1,17 +1,17 @@
 ---
-zweck: "Die Sprachdienste des Hauses, je Modell ein eigener Prozess: Sprechen, Stimmklon, Hören, Sprechermerkmal, Sprechertrennung und die Tonarbeit der Apps."
+zweck: "Die Sprachdienste des Hauses, je Modell ein eigener Prozess: Sprechen, Stimmklon, Hören, Sprechermerkmal, Sprechertrennung, die Tonarbeit der Apps und ffmpeg für die Apps."
 geraet: [mac]
 abhaengigkeiten: [maschinenraum]
 daten:
   - "Mac: die Modelle in der Modellablage `~/Maschinenraum/modelle/huggingface` (Qwen3-TTS, Whisper Large V3, ECAPA, pyannote)"
   - "Mac: Dienstdateien `~/Maschinenraum/dienste/klangwerk-*.toml` (je Dienst eine)"
-  - "Mac: erzeugte Audiodateien bis zum Abholen im Ordner für Zwischendateien des Systems (`klangwerk/`)"
+  - "Mac: erzeugte Audiodateien bis zum Abholen im Ordner für Zwischendateien des Systems (`klangwerk/`), Ergebnisse des ffmpeg-Dienstes darunter in `klangwerk/ffmpeg/` (höchstens eine Stunde)"
 sicherung:
   - "nichts Eigenes zu sichern: der Code liegt im Repo, die Dienstdateien schreibt die Installation neu, die Modelle lassen sich neu laden; die Modellablage gehört zur Sicherung des Macs (siehe Grundlage Mac)"
 schluessel_orte:
   - "Mac: `KLANGWERK_HF_TOKEN` unter `[umgebung]` in `~/Maschinenraum/dienste/klangwerk-trennen.toml` (Zugang für das gesperrte Modell der Sprechertrennung)"
 einrichten: einrichten.sh
-stand: 91f8e9e
+stand: 1621e93
 ---
 
 # Klangwerk
@@ -33,6 +33,7 @@ Modell, lädt es beim Start und gibt den Speicher beim Anhalten wieder frei. So 
 | sprecher | sprecher_erkennen | ECAPA, auf dem Prozessor |
 | trennen | sprecher_trennen | pyannote 3.1 (braucht einen Zugang) |
 | ton | ton | ohne Modell: ffmpeg, die Tonarbeit der Apps (wandeln, messen, blenden, legen) |
+| ffmpeg | medien | ohne Modell: jede ffmpeg-Arbeit der Apps; die App nennt ihre Argumente, der Dienst reicht sie unverändert durch (siehe unten) |
 | musik | musik | MiniMax-Music3 (MLX, mxfp8; bf16 als `musik-bf16`), Lied aus Beschreibung und Liedtext; Prüfdienst, Dienstdatei vorerst von Hand (siehe unten) |
 
 Sichtbar heißen die Dienste nach ihrem Modell: der `name` der Dienstdatei ist der echte Modellname, etwa "Whisper Large
@@ -43,6 +44,24 @@ Apps gelten also weiter.
 
 Die Ports stehen unten im Block "Auf einen Blick" (aus den Dienstdateien). Ohne Klangwerk sprechen und hören
 [[Vertonung]] und [[Transkription]] nicht, und die Apps können keinen Ton bearbeiten.
+
+### ffmpeg für die Apps
+
+Der Dienst `ffmpeg` rechnet für die Apps auf dem Mac, was sonst ffmpeg auf dem Pi täte: Videos neu kodieren, Ton
+herauslösen, Standbilder, Messfilter. Er schreibt nichts vor. Die App schickt ihre ffmpeg-Argumente, der Dienst setzt
+nur Eingaben und Ausgaben ein. So läuft jede Option, die das ffmpeg des Macs kann, auch künftige.
+
+- Auftrag: `POST /ffmpeg/auftrag` mit `eingaben` (Name zu https-Adresse; ffmpeg liest selbst und nur, was es braucht),
+  `ausgaben` (Name zu Endung), `argumente` mit `{name}` als Platzhalter und optional `dauer_s`.
+- Antwort: ein Strom aus JSON-Zeilen. Zuerst `start`, dann laufend `fortschritt` mit Zeit, Anteil, Tempo und Restzeit,
+  am Ende `fertig` mit den Ausgaben und dem Protokoll von ffmpeg oder `fehler`. Trennt die App die Verbindung, endet ffmpeg.
+- Ergebnis: `GET /ffmpeg/ergebnis/<auftrag>/<datei>` bei derselben Instanz, danach `DELETE /ffmpeg/ergebnis/<auftrag>`.
+  Was niemand abholt, verfällt nach einer Stunde.
+- Pfade außerhalb des Arbeitsordners lehnt der Dienst ab: absolute Pfade, `..`, `~` und Adressen in den Argumenten.
+
+Je Mac laufen bis zu 4 Aufträge zugleich, eine App bekommt davon höchstens 2 (`plaetze`, `plaetze_je_anwendung` in der
+Dienstdatei). Die Leitstelle schickt die Arbeit zuerst an den Mac mit 128 GB, dann an mac32. Die Apps fragen vor jeder
+Umwandlung die Leitstelle, ob ffmpeg bereit ist, und rechnen sonst mit ihrem eigenen ffmpeg.
 
 ## Was sie braucht
 
@@ -100,7 +119,7 @@ auch der Maschinenraum (Feld `modellpruefung` der Dienstdatei, die Installation 
 
 Im [[Maschinenraum]] die Dienste starten oder die [[Leitstelle]] sie nach Bedarf starten lassen.
 
-Probe: `curl -s {{pruefadresse:klangwerk-ton}}` meldet `"zustand":"bereit"`, ebenso die Prüfadressen der übrigen Dienste
+Probe: `curl -s {{pruefadresse:klangwerk-ton}}` meldet `"zustand":"bereit"`, ebenso `/gesundheit` des ffmpeg-Dienstes (Dienstdatei `klangwerk-ffmpeg.toml`, dort als `modell` die Fassung von ffmpeg), ebenso die Prüfadressen der übrigen Dienste
 nach dem Laden ihres Modells; die Leitstelle zeigt die Fähigkeiten unter Dienste.
 
 ## Sicherung und Rückspielen
