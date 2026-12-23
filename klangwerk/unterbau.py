@@ -16,11 +16,13 @@ Feste Zeitgrenzen für Arbeit gibt es nicht: Abbrechen ist Sache des Aufrufers o
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
 import tempfile
+import threading
 import traceback
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Generator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
@@ -50,6 +52,8 @@ class Einstellungen(BaseSettings):
     mlx_zwischenspeicher_gb: float = Field(default=2.0, ge=0, description="Grenze für behaltene Grafikpuffer von MLX")
     hochladen_gb: float = Field(default=2.0, gt=0, description="größte angenommene Audiodatei")
     ergebnisse: Path = Field(default=Path(tempfile.gettempdir()) / "klangwerk", description="Ordner für erzeugte Audiodateien")
+    stueck_s: float = Field(default=0.32, gt=0, description="laufender Ton: so viel Ton je Stück; kleiner heißt früher erster Ton, "
+                                                            "aber mehr Aufwand")
     ffmpeg_frist_s: float = Field(default=3600.0, gt=0, description="so lange hält der ffmpeg-Dienst nicht abgeholte Ergebnisse")
     hf_token: str | None = Field(default=None, description="Zugang für gesperrte Modelle (Sprechertrennung)")
     speicher_grenze_gb: float | None = Field(
@@ -88,6 +92,7 @@ class Rechner:
         self.zustand, self.meldung = "laedt", ""
         self.geladen: Any = None
         self._sperre = asyncio.Lock()
+        self._laeufe: set[asyncio.Task[None]] = set()
         self._mlx_begrenzt = False
 
     def _mlx_begrenzen(self) -> None:
@@ -113,16 +118,66 @@ class Rechner:
         except Exception:
             pass
 
-    async def rechnen(self, funktion: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-        """Eine Rechnung zugleich, in einem Thread; danach behaltene Grafikpuffer freigeben."""
+    def bereit_pruefen(self) -> None:
         if self.zustand != "bereit":
             raise HTTPException(503, f"Modell {self.modell} ist nicht bereit ({self.zustand}){': ' + self.meldung if self.meldung else ''}")
+
+    async def rechnen(self, funktion: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+        """Eine Rechnung zugleich, in einem Thread; danach behaltene Grafikpuffer freigeben."""
+        self.bereit_pruefen()
         self._mlx_begrenzen()
         async with self._sperre:
             try:
                 return await asyncio.to_thread(funktion, *args, **kwargs)
             finally:
                 self._mlx_leeren()
+
+    async def strom(self, funktion: Callable[..., Generator[Any, None, None]], *args: Any,
+                    danach: Callable[[], None] = lambda: None) -> AsyncIterator[Any]:
+        """Wie `rechnen`, aber jedes Ergebnis des Generators `funktion` kommt sofort heraus. Der ganze Generator läuft in
+        einem Thread unter der Sperre. Hört niemand mehr zu, endet er nach dem laufenden Stück; die Sperre bleibt bis dahin
+        zu, sonst rechneten zwei zugleich. `danach` läuft in jedem Fall, wenn die Rechnung wirklich vorbei ist."""
+        schleife, genug = asyncio.get_running_loop(), threading.Event()
+        fertig: asyncio.Queue[tuple[bool, Any]] = asyncio.Queue()          # (True, Ergebnis), am Ende (False, Fehler oder None)
+
+        def im_thread() -> None:
+            with contextlib.closing(funktion(*args)) as ergebnisse:
+                for e in ergebnisse:
+                    if genug.is_set():
+                        return
+                    schleife.call_soon_threadsafe(fertig.put_nowait, (True, e))
+
+        async def lauf() -> None:
+            fehler: Exception | None = None
+            try:
+                self.bereit_pruefen()
+                self._mlx_begrenzen()
+                async with self._sperre:
+                    if not genug.is_set():
+                        try:
+                            await asyncio.to_thread(im_thread)
+                        finally:
+                            self._mlx_leeren()
+            except Exception as f:
+                fehler = f
+            finally:
+                danach()
+                fertig.put_nowait((False, fehler))
+
+        aufgabe = asyncio.create_task(lauf())
+        self._laeufe.add(aufgabe)
+        aufgabe.add_done_callback(self._laeufe.discard)
+        try:
+            while True:
+                weiter, wert = await fertig.get()
+                if weiter:
+                    yield wert
+                elif wert is not None:
+                    raise wert
+                else:
+                    return
+        finally:
+            genug.set()
 
     async def laden(self, lader: Callable[[], Any]) -> None:
         self._mlx_begrenzen()

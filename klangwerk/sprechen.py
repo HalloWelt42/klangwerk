@@ -4,12 +4,14 @@ Ein anderes Synthesemodell (bf16, VoiceDesign) ist ein eigener Dienst mit KLANGW
 so bleibt je Prozess genau ein Modell im Speicher.
 
 Schnittstelle wie beim bisherigen Sprachdienst (`POST /tts`, `GET /tts/audio/<datei>`, `GET /tts/voices`) und im
-üblichen Format (`POST /v1/audio/speech`, Antwort WAV).
+üblichen Format (`POST /v1/audio/speech`, Antwort WAV). Laufender Ton: `POST /tts/strom`, dann `GET /tts/strom/<kennung>`
+(siehe `strom`).
 """
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterator
 from typing import Any
 
 import numpy as np
@@ -20,7 +22,8 @@ from pydantic import BaseModel, Field
 from .ausgabe import Audioergebnis, abholen_anbieten, ablegen, als_wav
 from .unterbau import Einstellungen, Rechner, anwendung
 from .laenge import hoechstens_token
-from .synthese import mit_tempo, modell_audio
+from .strom import Stromangebot, Stromausgabe
+from .synthese import mit_tempo, modell_audio, modell_strom
 
 log = logging.getLogger("klangwerk.sprechen")
 PORT = 8781
@@ -94,6 +97,9 @@ class Motor:
     def erzeugen(self, **kwargs: Any) -> np.ndarray | None:
         return modell_audio(self.m, **kwargs)
 
+    def strom(self, stueck_s: float, **kwargs: Any) -> Iterator[np.ndarray]:
+        return modell_strom(self.m, stueck_s, **kwargs)
+
 
 def _modell_passt(gewuenscht: str | None, gehalten: str) -> None:
     if gewuenscht and KURZNAMEN.get(gewuenscht, gewuenscht) != gehalten:
@@ -117,6 +123,8 @@ def erstellen(einstellungen: Einstellungen | None = None, motor: Motor | None = 
     rechner = Rechner("sprechen", modell, e)
     app = anwendung("sprechen", rechner, motor.laden, "Sprechen")
     abholen_anbieten(app, e.ergebnisse)
+    laufend = Stromausgabe(rechner, motor)
+    laufend.anbieten(app)
 
     async def synthese(text: str, **regler: Any) -> np.ndarray:
         for versuch in range(VERSUCHE):
@@ -134,14 +142,21 @@ def erstellen(einstellungen: Einstellungen | None = None, motor: Motor | None = 
             r["instruct"] = a.instruct.strip()
         return r
 
-    @app.post("/tts")
-    async def tts(a: Sprechauftrag) -> Audioergebnis:
-        text = a.text.strip()
-        if not text:
+    def sprechtext(a: Sprechauftrag) -> str:
+        if not (text := a.text.strip()):
             raise HTTPException(400, "Text darf nicht leer sein")
         _modell_passt(a.model, modell)
-        audio = await synthese(text, **regler(a))
+        return text
+
+    @app.post("/tts")
+    async def tts(a: Sprechauftrag) -> Audioergebnis:
+        audio = await synthese(sprechtext(a), **regler(a))
         return ablegen(audio, motor.sample_rate, e.ergebnisse, a.voice, voice=a.voice, language=a.language)
+
+    @app.post("/tts/strom")
+    async def tts_laufend(a: Sprechauftrag) -> Stromangebot:
+        text = sprechtext(a)
+        return laufend.annehmen(text=text, max_tokens=hoechstens_token(text), **regler(a))
 
     @app.post("/v1/audio/speech")
     async def speech(a: SpeechAnfrage) -> Response:

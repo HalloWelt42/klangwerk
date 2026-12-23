@@ -23,6 +23,7 @@ Webapps (Stellwerk)  ->  Leitstelle  ->  Maschinenraum  ->  Klangwerk sprechen, 
 |---|---|---|---|---|
 | `sprechen` | 8781 | stimme | Qwen3-TTS 1.7B CustomVoice 8-bit | Grafik (MLX) |
 | `klonen` | 8782 | stimme_klonen | Qwen3-TTS 1.7B Base bf16 | Grafik (MLX) |
+| `klonen-8bit` | 8804 | stimme_klonen | Qwen3-TTS 1.7B Base in 8 Bit (Dienst `klonen` mit `KLANGWERK_MODELL`), schnell genug für laufenden Ton | Grafik (MLX) |
 | `hoeren` | 8783 | hoeren | Whisper Large V3, Silero für Sprachpausen | Grafik (MLX) |
 | `hoeren-8bit` | 8788 | hoeren | Whisper Large V3 in 8 Bit (Dienst `hoeren` mit `KLANGWERK_MODELL`) | Grafik (MLX) |
 | `hoeren-turbo` | 8789 | hoeren | Whisper Large V3 Turbo (Dienst `hoeren` mit `KLANGWERK_MODELL`) | Grafik (MLX) |
@@ -63,8 +64,8 @@ Maschinenraum ruft das über das Feld `modellpruefung` der Dienstdatei.
 
 | Dienst | Aufrufe |
 |---|---|
-| sprechen | `POST /v1/audio/speech` (übliches Format, Antwort WAV); `POST /tts` (JSON, Datei unter `GET /tts/audio/<datei>`); `GET /tts/voices` |
-| klonen | `POST /tts/clone` (Formular: `text`, `ref_audio`, `ref_text`, `language`, `speed`); `GET /tts/audio/<datei>` |
+| sprechen | `POST /v1/audio/speech` (übliches Format, Antwort WAV); `POST /tts` (JSON, Datei unter `GET /tts/audio/<datei>`); `GET /tts/voices`; laufend `POST /tts/strom` (wie `/tts`), dann `GET /tts/strom/<kennung>` |
+| klonen | `POST /tts/clone` (Formular: `text`, `ref_audio`, `ref_text`, `language`, `speed`); `GET /tts/audio/<datei>`; laufend `POST /tts/clone/strom` (dasselbe Formular), dann `GET /tts/strom/<kennung>` |
 | hoeren | `POST /v1/audio/transcriptions` (`json`, `text`, `verbose_json`); `POST /stt` (Segmente mit Wortzeiten); `POST /stt/stream` (Ereignisstrom je Segment); alle nehmen einen Hinweis `prompt` (bis 1000 Zeichen, etwa ein Satz in sauberer Schreibweise und Fachwörter), den jedes Fenster von höchstens 28 s an Sprachpausen bekommt, ohne Bezug auf den vorigen Text; Sprache ohne Text hört der Dienst noch einmal für sich, `nachgehoert` nennt, was dazukam, `luecken`, was danach noch fehlt (Zeiten in Sekunden) |
 | hoeren-moss | wie trennen `POST /speaker/diarize` (Sprecherzeiten `turns`, mit `num_speakers` werden die ähnlichsten Stimmen zusammengelegt), so nimmt eine App die Sprecher von MOSS zum Text eines anderen Hördienstes; wie hoeren `POST /stt` und `POST /v1/audio/transcriptions`, ohne Strom; jedes Segment nennt `speaker` (S01, S02, ...), `speakers` zählt sie auf, `words` bleibt leer (nur Beitragszeiten), `speaker_sicher` sagt, ob die Zuordnung über Abschnitte sicher ist; `abschnitte` nennt Plan und Messwerte je Abschnitt, `warnungen` Notschnitte und Formatfehler; der Hinweis `prompt` geht als Hotwords hinter die Anweisung des Modells; `abschnitt_s` (15 bis 240) wählt die Obergrenze je Auftrag |
 | sprecher | `POST /speaker/embed` (Datei und `segments` als JSON-Liste von start, end; Abdruck mit 192 Werten oder null unter 1 s) |
@@ -95,6 +96,21 @@ ihrer Dienstdatei oder die Anmeldung von huggingface_hub auf dem Rechner. Von Ha
 .venv/bin/klangwerk sprechen
 ```
 
+## Laufender Ton
+
+Sprechen und Stimmklon geben den Ton auf Wunsch schon heraus, während das Modell rechnet. Der erste Aufruf nimmt den
+Auftrag an und nennt seine Kennung, der zweite (`GET /tts/strom/<kennung>`) rechnet und liefert dabei eine WAV (16 Bit, mono) mit
+offener Länge. Der Auftrag gilt einmal und verfällt nach einer Minute; wer die Verbindung schließt, beendet die Rechnung.
+Stille am Anfang fällt weg. Das Tempo setzt erst die Tonverarbeitung am fertigen Ton um, laufend geht deshalb nur 1.0.
+
+Damit die Wiedergabe nicht stockt, muss der Dienst schneller rechnen, als gesprochen wird. Gemessen am 23.12.2026 auf dem M4
+Max über die Leitstelle mit je sechs Sätzen, der erste Ton bei geladenem Modell:
+
+| Modell | erster Ton | schneller als Sprechen | Speicher |
+|---|---|---|---|
+| Qwen3-TTS 1.7B Base bf16 | 0,62 bis 0,72 s | 0,55- bis 0,67-mal, stockt | bis 8,0 GB |
+| Qwen3-TTS 1.7B Base 8 Bit | 0,43 bis 0,49 s | 1,4- bis 2,2-mal, stockt nicht | bis 5,8 GB |
+
 ## Einstellungen
 
 Je Dienst über Umgebungsvariablen (in der Dienstdatei des Maschinenraums unter `[umgebung]`):
@@ -104,6 +120,7 @@ Je Dienst über Umgebungsvariablen (in der Dienstdatei des Maschinenraums unter 
 | `KLANGWERK_MODELL` | je Dienst | Modell dieses Dienstes |
 | `KLANGWERK_ADRESSE` | 127.0.0.1 | nur dieser Rechner |
 | `KLANGWERK_MLX_ZWISCHENSPEICHER_GB` | 2 | Grenze für behaltene Grafikpuffer |
+| `KLANGWERK_STUECK_S` | 0.32 | laufender Ton: so viel Ton je Stück |
 | `KLANGWERK_HOCHLADEN_GB` | 2 | größte angenommene Audiodatei |
 | `KLANGWERK_ERGEBNISSE` | Zwischenordner/klangwerk | Ablage erzeugter Audiodateien |
 | `KLANGWERK_HF_TOKEN` | keiner | Zugang für die Sprechertrennung |

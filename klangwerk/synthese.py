@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 import numpy as np
 
 
-def modell_audio(modell: Any, **parameter: Any) -> np.ndarray | None:
+def _teile(modell: Any, **parameter: Any) -> Iterator[np.ndarray]:
     """Die öffentliche Sprachwahl abbilden und sämtliche erzeugten Audioteile übernehmen.
 
     Die Bibliothek erwartet lang_code; ein unbekanntes language würde sie still in **kwargs annehmen.
@@ -15,13 +16,26 @@ def modell_audio(modell: Any, **parameter: Any) -> np.ndarray | None:
     """
     parameter["lang_code"] = parameter.pop("language", "auto")
     parameter.pop("speed", None)
-    teile = []
     for ergebnis in modell.generate(**parameter):
         if ergebnis.audio is not None:
             audio = np.asarray(ergebnis.audio)
             if audio.size:
-                teile.append(audio)
+                yield audio
+
+
+def modell_audio(modell: Any, **parameter: Any) -> np.ndarray | None:
+    """Der ganze Ton, wenn er fertig ist."""
+    teile = list(_teile(modell, **parameter))
     return np.concatenate(teile) if teile else None
+
+
+def modell_strom(modell: Any, stueck_s: float, **parameter: Any) -> Iterator[np.ndarray]:
+    """Der Ton in Stücken von etwa `stueck_s` Sekunden. Endet die Rechnung vorzeitig, bliebe im Tonentschlüssler der Stand
+    dieses Satzes stehen und der nächste begänne damit; deshalb wird er immer geleert."""
+    try:
+        yield from _teile(modell, stream=True, streaming_interval=stueck_s, **parameter)
+    finally:
+        modell.speech_tokenizer.decoder.reset_streaming_state()
 
 
 async def mit_tempo(audio: np.ndarray, rate: int, tempo: float) -> np.ndarray:

@@ -11,7 +11,7 @@ sicherung:
 schluessel_orte:
   - "Mac: `KLANGWERK_HF_TOKEN` unter `[umgebung]` in `~/Maschinenraum/dienste/klangwerk-trennen.toml` (Zugang für das gesperrte Modell der Sprechertrennung)"
 einrichten: einrichten.sh
-stand: ed66e14
+stand: 0319fe9
 ---
 
 # Klangwerk
@@ -26,6 +26,7 @@ Modell, lädt es beim Start und gibt den Speicher beim Anhalten wieder frei. So 
 |---|---|---|
 | sprechen | stimme | Qwen3-TTS CustomVoice 8 Bit (neun Stimmen) |
 | klonen | stimme_klonen | Qwen3-TTS Base bf16 |
+| klonen-8bit | stimme_klonen | Qwen3-TTS Base in 8 Bit, Variante von Klonen für laufenden Ton: Er erklingt schon beim Rechnen (Gespräch mit dem [[Assistent]]en); bf16 ist dafür zu langsam |
 | hoeren | hoeren | Whisper Large V3 (MLX), dazu Silero für Sprechpausen; bis zwei Instanzen |
 | hoeren-8bit | hoeren | Whisper Large V3 in 8 Bit (MLX), Variante von Hören |
 | hoeren-turbo | hoeren | Whisper Large V3 Turbo (MLX), Variante von Hören |
@@ -94,8 +95,8 @@ Hand bleiben). In die Datei von Hören kommen dazu die Sprachen des Modells (`sp
 Datei behält ihre Fähigkeiten; für die Sprechertrennung mit MOSS dort `faehigkeiten = ["hoeren", "sprecher_trennen"]`
 setzen. Gestartet wird nichts.
 
-Probe: `ls ~/Maschinenraum/dienste/klangwerk-*.toml | wc -l` meldet 9, und der Maschinenraum zeigt die neun Dienste
-unter Dienste.
+Probe: `ls ~/Maschinenraum/dienste/klangwerk-*.toml | wc -l` meldet 11 (mit den beiden Prüfdiensten für Musik 13), und der Maschinenraum zeigt
+sie unter Dienste.
 
 Der Musikdienst ist noch ein Prüfdienst (MUS-1): seine Dateien `klangwerk-musik.toml` (mxfp8, Port 8792) und
 `klangwerk-musik-bf16.toml` (bf16, Port 8793, `KLANGWERK_MODELL = "mlx-community/MiniMax-Music3-bf16"`) entstehen
@@ -107,8 +108,8 @@ von Hand mit `befehl = [".venv-moss/bin/python", "-m", "klangwerk", "musik", "--
 Aus der Sicherung liegen sie in der Modellablage. Frisch einmal je Modelldienst ohne die Sperre fürs Netz starten, so
 dass er sein Modell in die Modellablage lädt, und wieder beenden, etwa
 `HF_HUB_CACHE=~/Maschinenraum/modelle/huggingface .venv/bin/python -m klangwerk sprechen --port 18781` (Hören mit MOSS
-mit `.venv-moss/bin/python -m klangwerk hoeren-moss`); die Dienstdateien
-setzen danach `HF_HUB_OFFLINE=1`. Für `trennen` vorher den Zugang als `KLANGWERK_HF_TOKEN` unter `[umgebung]` in seine
+mit `.venv-moss/bin/python -m klangwerk hoeren-moss`, die Varianten in 8 Bit und Turbo mit dem `KLANGWERK_MODELL` aus ihrer
+Dienstdatei); die Dienstdateien setzen danach `HF_HUB_OFFLINE=1`. Für `trennen` vorher den Zugang als `KLANGWERK_HF_TOKEN` unter `[umgebung]` in seine
 Dienstdatei schreiben.
 
 Probe: der Dienst meldet auf `/gesundheit` den Zustand `bereit` (beim Laden 503 mit `laedt`, ohne Zugang `ohne_zugang`).
