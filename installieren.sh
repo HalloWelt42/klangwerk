@@ -78,8 +78,8 @@ EOF
 if [ -d "$DIENSTE" ]; then
   dienstdatei sprechen "Qwen3-TTS 1.7B CustomVoice" "Sprachsynthese mit Qwen3-TTS CustomVoice (9 Stimmen)" 8781 stimme 3
   dienstdatei klonen "Qwen3-TTS 1.7B Base" "Stimme aus einer Referenz klonen, Qwen3-TTS Base" 8782 stimme_klonen 6
-  # Für laufenden Ton (HELF-552): bf16 rechnet auf dem M4 Max nur 0,65-mal so schnell, wie gesprochen wird, die Wiedergabe
-  # stockte; in 8 Bit reicht es
+  # Für laufenden Ton (HELF-552): bf16 rechnet auf dem M4 Max etwas langsamer, als gesprochen wird, die Wiedergabe stockte;
+  # in 8 Bit bleibt Spielraum
   dienstdatei klonen-8bit "Qwen3-TTS 1.7B Base (8 Bit)" "Stimme aus einer Referenz klonen, schnell genug für laufenden Ton" 8804 stimme_klonen 8 300 1 1 \
     klonen 'KLANGWERK_MODELL = "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit"'
   dienstdatei hoeren "Whisper Large V3" "Spracherkennung mit Whisper Large V3" 8783 hoeren 6.5 300 1 2   # gemessen bis 6,13 GB je Instanz (HELF-149)

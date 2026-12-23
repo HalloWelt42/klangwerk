@@ -104,12 +104,12 @@ offener Länge. Der Auftrag gilt einmal und verfällt nach einer Minute; wer die
 Stille am Anfang fällt weg. Das Tempo setzt erst die Tonverarbeitung am fertigen Ton um, laufend geht deshalb nur 1.0.
 
 Damit die Wiedergabe nicht stockt, muss der Dienst schneller rechnen, als gesprochen wird. Gemessen am 23.12.2026 auf dem M4
-Max über die Leitstelle mit je sechs Sätzen, der erste Ton bei geladenem Modell:
+Max über die Leitstelle mit je fünf Sätzen, Stücke von 0,16 s, nach dem ersten Satz zum Warmlaufen:
 
 | Modell | erster Ton | schneller als Sprechen | Speicher |
 |---|---|---|---|
-| Qwen3-TTS 1.7B Base bf16 | 0,62 bis 0,72 s | 0,55- bis 0,67-mal, stockt | bis 8,0 GB |
-| Qwen3-TTS 1.7B Base 8 Bit | 0,43 bis 0,49 s | 1,4- bis 2,2-mal, stockt nicht | bis 5,8 GB |
+| Qwen3-TTS 1.7B Base bf16 | 0,35 bis 0,37 s | 0,90- bis 0,96-mal, reicht knapp nicht | bis 8,0 GB |
+| Qwen3-TTS 1.7B Base 8 Bit | 0,28 bis 0,35 s | 1,6- bis 2,6-mal | bis 5,8 GB |
 
 ## Einstellungen
 
@@ -120,7 +120,7 @@ Je Dienst über Umgebungsvariablen (in der Dienstdatei des Maschinenraums unter 
 | `KLANGWERK_MODELL` | je Dienst | Modell dieses Dienstes |
 | `KLANGWERK_ADRESSE` | 127.0.0.1 | nur dieser Rechner |
 | `KLANGWERK_MLX_ZWISCHENSPEICHER_GB` | 2 | Grenze für behaltene Grafikpuffer |
-| `KLANGWERK_STUECK_S` | 0.32 | laufender Ton: so viel Ton je Stück |
+| `KLANGWERK_STUECK_S` | 0.16 | laufender Ton: so viel Ton je Stück |
 | `KLANGWERK_HOCHLADEN_GB` | 2 | größte angenommene Audiodatei |
 | `KLANGWERK_ERGEBNISSE` | Zwischenordner/klangwerk | Ablage erzeugter Audiodateien |
 | `KLANGWERK_HF_TOKEN` | keiner | Zugang für die Sprechertrennung |

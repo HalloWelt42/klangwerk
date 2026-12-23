@@ -52,7 +52,7 @@ class Einstellungen(BaseSettings):
     mlx_zwischenspeicher_gb: float = Field(default=2.0, ge=0, description="Grenze für behaltene Grafikpuffer von MLX")
     hochladen_gb: float = Field(default=2.0, gt=0, description="größte angenommene Audiodatei")
     ergebnisse: Path = Field(default=Path(tempfile.gettempdir()) / "klangwerk", description="Ordner für erzeugte Audiodateien")
-    stueck_s: float = Field(default=0.32, gt=0, description="laufender Ton: so viel Ton je Stück; kleiner heißt früher erster Ton, "
+    stueck_s: float = Field(default=0.16, gt=0, description="laufender Ton: so viel Ton je Stück; kleiner heißt früher erster Ton, "
                                                             "aber mehr Aufwand")
     ffmpeg_frist_s: float = Field(default=3600.0, gt=0, description="so lange hält der ffmpeg-Dienst nicht abgeholte Ergebnisse")
     hf_token: str | None = Field(default=None, description="Zugang für gesperrte Modelle (Sprechertrennung)")
