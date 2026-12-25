@@ -43,8 +43,8 @@ seiner Aufgabe "Tonbearbeitung". Maschinenraum, Leitstelle und die Apps setzen d
 dahinter ("Whisper Large V3 · Spracherkennung"). Kennungen wie `klangwerk-hoeren` bleiben, gespeicherte Auswahlen der
 Apps gelten also weiter.
 
-Die Ports stehen unten im Block "Auf einen Blick" (aus den Dienstdateien). Ohne Klangwerk sprechen und hören
-[[Vertonung]] und [[Transkription]] nicht, und die Apps können keinen Ton bearbeiten.
+Die Ports stehen unten im Block "Auf einen Blick" (aus den Dienstdateien). Ohne Klangwerk kann die
+[[Vertonung]] weder sprechen noch hören, und die Apps können keinen Ton bearbeiten.
 
 ### ffmpeg für die Apps
 
