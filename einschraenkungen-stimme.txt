@@ -1,0 +1,35 @@
+# Paketstände der Umgebung .venv-stimme (Stimme entfernen mit BS-RoFormer über MLX), festgehalten am 27.12.2026 (TV-25).
+# Installieren mit: pip install -c einschraenkungen-stimme.txt -e ".[stimme]"
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+fastapi==0.169.1
+h11==0.16.0
+idna==3.22
+mlx==0.31.0
+mlx-audio-io==1.3.10
+mlx-audio-separator==0.1.4
+mlx-metal==0.31.0
+mlx-spectro==0.7.0
+numpy==2.5.5
+opentelemetry-api==1.46.2
+packaging==26.4
+pycparser==3.12
+pydantic==2.14.4
+pydantic-settings==2.16.4
+pydantic_core==2.50.5
+python-dotenv==1.2.5
+python-multipart==0.0.37
+PyYAML==6.0.5
+requests==2.34.2
+soundfile==0.14.0
+starlette==1.11.2
+tqdm==4.70.2
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+urllib3==2.8.1
+uvicorn==0.58.0

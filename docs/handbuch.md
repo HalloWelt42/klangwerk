@@ -1,9 +1,10 @@
 ---
-zweck: "Die Sprachdienste des Hauses, je Modell ein eigener Prozess: Sprechen, Stimmklon, Hören, Sprechermerkmal, Sprechertrennung, die Tonarbeit der Apps und ffmpeg für die Apps."
+zweck: "Die Sprachdienste des Hauses, je Modell ein eigener Prozess: Sprechen, Stimmklon, Hören, Sprechermerkmal, Sprechertrennung, Stimme entfernen, die Tonarbeit der Apps und ffmpeg für die Apps."
 geraet: [mac]
 abhaengigkeiten: [maschinenraum]
 daten:
   - "Mac: die Modelle in der Modellablage `~/Maschinenraum/modelle/huggingface` (Qwen3-TTS, Whisper Large V3, ECAPA, pyannote)"
+  - "Mac: das Modell zum Entfernen der Stimme in `~/Maschinenraum/modelle/stimme-entfernen` (BS-RoFormer, 1,2 GB)"
   - "Mac: Dienstdateien `~/Maschinenraum/dienste/klangwerk-*.toml` (je Dienst eine)"
   - "Mac: erzeugte Audiodateien bis zum Abholen im Ordner für Zwischendateien des Systems (`klangwerk/`), Ergebnisse des ffmpeg-Dienstes darunter in `klangwerk/ffmpeg/` (höchstens eine Stunde)"
 sicherung:
@@ -11,7 +12,7 @@ sicherung:
 schluessel_orte:
   - "Mac: `KLANGWERK_HF_TOKEN` unter `[umgebung]` in `~/Maschinenraum/dienste/klangwerk-trennen.toml` (Zugang für das gesperrte Modell der Sprechertrennung)"
 einrichten: einrichten.sh
-stand: 24436e0
+stand: 073058e
 ---
 
 # Klangwerk
@@ -33,7 +34,8 @@ Modell, lädt es beim Start und gibt den Speicher beim Anhalten wieder frei. So 
 | hoeren-moss | hoeren, sprecher_trennen | MOSS-Transcribe-Diarize 0.9B (MLX, bfloat16): Text mit Sprechern, in Abschnitten an Sprechpausen, eigene Umgebung `.venv-moss`; trennt auch Sprecher wie `trennen` |
 | sprecher | sprecher_erkennen | ECAPA, auf dem Prozessor |
 | trennen | sprecher_trennen | pyannote 3.1 (braucht einen Zugang) |
-| ton | ton | ohne Modell: ffmpeg, die Tonarbeit der Apps (wandeln, messen, blenden, legen) |
+| stimme-entfernen | stimme_entfernen | BS-RoFormer (MLX), zerlegt eine Aufnahme in Stimme und Rest; eigene Umgebung `.venv-stimme` |
+| ton | ton | ohne Modell: ffmpeg, die Tonarbeit der Apps (wandeln, messen, blenden, legen, mischen) |
 | ffmpeg | medien | ohne Modell: jede ffmpeg-Arbeit der Apps; die App nennt ihre Argumente, der Dienst reicht sie unverändert durch (siehe unten) |
 | musik | musik | MiniMax-Music3 (MLX, mxfp8; bf16 als `musik-bf16`), Lied aus Beschreibung und Liedtext; Prüfdienst, Dienstdatei vorerst von Hand (siehe unten) |
 
@@ -86,7 +88,8 @@ cd {{ordner}} && ./einrichten.sh
 ```
 
 `./einrichten.sh` ruft `./installieren.sh`: `.venv` im Klon mit den Ständen aus `einschraenkungen.txt` und `.venv-moss`
-für Hören mit MOSS über MLX (mlx-audio ab 0.6, Stände aus `einschraenkungen-moss.txt`), dann je Dienst
+für Hören mit MOSS über MLX (mlx-audio ab 0.6, Stände aus `einschraenkungen-moss.txt`), `.venv-stimme` für das
+Entfernen der Stimme (Stände aus `einschraenkungen-stimme.txt`), dann je Dienst
 eine Datei `~/Maschinenraum/dienste/klangwerk-<dienst>.toml`, aber nur, wenn es sie noch nicht gibt (Änderungen von
 Hand bleiben). In die Datei von Hören kommen dazu die Sprachen des Modells (`sprachen`, aus seinem Tokenizer), die
 über die Leitstelle als Steckbrief an die Apps gehen. Die Datei von Hören mit MOSS nennt die Abschnittslänge
@@ -95,7 +98,7 @@ Hand bleiben). In die Datei von Hören kommen dazu die Sprachen des Modells (`sp
 Datei behält ihre Fähigkeiten; für die Sprechertrennung mit MOSS dort `faehigkeiten = ["hoeren", "sprecher_trennen"]`
 setzen. Gestartet wird nichts.
 
-Probe: `ls ~/Maschinenraum/dienste/klangwerk-*.toml | wc -l` meldet 11 (mit den beiden Prüfdiensten für Musik 13), und der Maschinenraum zeigt
+Probe: `ls ~/Maschinenraum/dienste/klangwerk-*.toml | wc -l` meldet 12 (mit den beiden Prüfdiensten für Musik 14), und der Maschinenraum zeigt
 sie unter Dienste.
 
 Der Musikdienst ist noch ein Prüfdienst (MUS-1): seine Dateien `klangwerk-musik.toml` (mxfp8, Port 8792) und
@@ -110,7 +113,8 @@ dass er sein Modell in die Modellablage lädt, und wieder beenden, etwa
 `HF_HUB_CACHE=~/Maschinenraum/modelle/huggingface .venv/bin/python -m klangwerk sprechen --port 18781` (Hören mit MOSS
 mit `.venv-moss/bin/python -m klangwerk hoeren-moss`, die Varianten in 8 Bit und Turbo mit dem `KLANGWERK_MODELL` aus ihrer
 Dienstdatei); die Dienstdateien setzen danach `HF_HUB_OFFLINE=1`. Für `trennen` vorher den Zugang als `KLANGWERK_HF_TOKEN` unter `[umgebung]` in seine
-Dienstdatei schreiben.
+Dienstdatei schreiben. Das Modell zum Entfernen der Stimme lädt nie von selbst: seine Datei
+`model_bs_roformer_ep_317_sdr_12.9755.ckpt` (samt `.yaml`) liegt in `~/Maschinenraum/modelle/stimme-entfernen`.
 
 Probe: der Dienst meldet auf `/gesundheit` den Zustand `bereit` (beim Laden 503 mit `laedt`, ohne Zugang `ohne_zugang`).
 Ohne zu starten: `.venv/bin/python -m klangwerk <dienst> --pruefen` sagt `vorhanden` oder `fehlt` mit Grund; so prüft

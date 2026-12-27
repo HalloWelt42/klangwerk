@@ -16,6 +16,7 @@ DIENSTE = {
     "hoeren-moss": "Spracherkennung mit Sprechern (MOSS-Transcribe-Diarize über MLX, eigene Umgebung .venv-moss)",
     "sprecher": "Stimmabdruck je Abschnitt (ECAPA)",
     "trennen": "Wer spricht wann (pyannote)",
+    "stimme-entfernen": "Aufnahme in Stimme und Rest zerlegen (BS-RoFormer über MLX, Umgebung .venv-stimme)",
     "ton": "Tonarbeit der Apps (ffmpeg, ohne Modell)",
     "ffmpeg": "jede ffmpeg-Arbeit der Apps, Argumente unverändert durchgereicht (ohne Modell)",
 }

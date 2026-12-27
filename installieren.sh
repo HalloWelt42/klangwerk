@@ -18,6 +18,11 @@ echo "Umgebung bereit: $HIER/.venv"
 "$HIER/.venv-moss/bin/pip" install --quiet --upgrade pip
 "$HIER/.venv-moss/bin/pip" install --quiet -c "$HIER/einschraenkungen-moss.txt" -e "$HIER[moss,test]"
 echo "Umgebung bereit: $HIER/.venv-moss"
+# Stimme entfernen verlangt ein bestimmtes mlx: eigene Umgebung
+[ -d "$HIER/.venv-stimme" ] || "$PYTHON" -m venv "$HIER/.venv-stimme"
+"$HIER/.venv-stimme/bin/pip" install --quiet --upgrade pip
+"$HIER/.venv-stimme/bin/pip" install --quiet -c "$HIER/einschraenkungen-stimme.txt" -e "$HIER[stimme]"
+echo "Umgebung bereit: $HIER/.venv-stimme"
 
 # Als Name trägt jede Datei den echten Modellnamen (der Tondienst ohne Modell seine Aufgabe); die Aufgabe
 # (Spracherkennung, Sprachausgabe ...) zeigt der Maschinenraum aus der Fähigkeit dahinter, sie gehört nicht in den Namen.
@@ -100,7 +105,10 @@ KLANGWERK_ABSCHNITT_HOECHSTENS_S = "240"' .venv-moss
   dienstdatei sprecher "ECAPA-TDNN" "Stimmabdruck je Abschnitt (ECAPA), auf dem Prozessor" 8784 sprecher_erkennen 1
   # Sprechertrennung braucht KLANGWERK_HF_TOKEN unter [umgebung] ihrer Dienstdatei
   dienstdatei trennen "pyannote speaker-diarization 3.1" "Wer spricht wann: trennt die Sprecher einer Aufnahme nach Zeit (pyannote)" 8785 sprecher_trennen 2
-  dienstdatei ton "Tonbearbeitung" "Tonarbeit der Apps ohne Modell: wandeln, messen, blenden, legen (ffmpeg)" 8786 ton 1 30 4
+  # Das Modell liegt als Datei in ~/Maschinenraum/modelle/stimme-entfernen; gemessen 27.12.2026
+  dienstdatei stimme-entfernen "BS-RoFormer" "Zerlegt eine Aufnahme in Stimme und Rest (Musik, Geräusche)" 8805 stimme_entfernen 8 120 1 1 \
+    stimme-entfernen "" .venv-stimme
+  dienstdatei ton "Tonbearbeitung" "Tonarbeit der Apps ohne Modell: wandeln, messen, blenden, legen, mischen (ffmpeg)" 8786 ton 1 30 4
   ffmpeg_dienstdatei
 else
   echo "Kein Maschinenraum unter $DIENSTE; Dienste von Hand starten: $HIER/.venv/bin/klangwerk <dienst>"
