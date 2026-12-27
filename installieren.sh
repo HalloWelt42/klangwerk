@@ -105,8 +105,8 @@ KLANGWERK_ABSCHNITT_HOECHSTENS_S = "240"' .venv-moss
   dienstdatei sprecher "ECAPA-TDNN" "Stimmabdruck je Abschnitt (ECAPA), auf dem Prozessor" 8784 sprecher_erkennen 1
   # Sprechertrennung braucht KLANGWERK_HF_TOKEN unter [umgebung] ihrer Dienstdatei
   dienstdatei trennen "pyannote speaker-diarization 3.1" "Wer spricht wann: trennt die Sprecher einer Aufnahme nach Zeit (pyannote)" 8785 sprecher_trennen 2
-  # Das Modell liegt als Datei in ~/Maschinenraum/modelle/stimme-entfernen; gemessen 27.12.2026
-  dienstdatei stimme-entfernen "BS-RoFormer" "Zerlegt eine Aufnahme in Stimme und Rest (Musik, Geräusche)" 8805 stimme_entfernen 8 120 1 1 \
+  # Das Modell liegt als Datei in ~/Maschinenraum/modelle/stimme-entfernen; gemessen 28.12.2026: 65 Minuten Ton 11 GB
+  dienstdatei stimme-entfernen "BS-RoFormer" "Zerlegt eine Aufnahme in Stimme und Rest (Musik, Geräusche)" 8805 stimme_entfernen 12 120 1 1 \
     stimme-entfernen "" .venv-stimme
   dienstdatei ton "Tonbearbeitung" "Tonarbeit der Apps ohne Modell: wandeln, messen, blenden, legen, mischen (ffmpeg)" 8786 ton 1 30 4
   ffmpeg_dienstdatei
